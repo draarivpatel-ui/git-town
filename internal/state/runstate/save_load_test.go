@@ -93,6 +93,7 @@ func TestLoadSave(t *testing.T) {
 				&opcodes.LineageParentSet{Branch: "branch", Parent: "parent"},
 				&opcodes.LineageParentSetFirstExisting{Ancestors: gitdomain.NewLocalBranchNames("one", "two"), Branch: "branch"},
 				&opcodes.LineageParentSetIfExists{Branch: "branch", Parent: "parent"},
+				&opcodes.LineageParentSetIfShipped{Branch: "branch"},
 				&opcodes.LineageParentSetToGrandParent{Branch: "branch"},
 				&opcodes.MergeIntoCurrentBranch{BranchToMerge: "branch"},
 				&opcodes.MergeAbort{},
@@ -536,6 +537,12 @@ func TestLoadSave(t *testing.T) {
         "Parent": "parent"
       },
       "type": "LineageParentSetIfExists"
+    },
+    {
+      "data": {
+        "Branch": "branch"
+      },
+      "type": "LineageParentSetIfShipped"
     },
     {
       "data": {

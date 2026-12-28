@@ -2681,6 +2681,51 @@ func TestBackendCommands(t *testing.T) {
 		})
 	})
 
+	t.Run("TrackingBranchIsGone", func(t *testing.T) {
+		t.Parallel()
+		t.Run("tracking branch exists", func(t *testing.T) {
+			t.Parallel()
+			origin := testruntime.Create(t)
+			local := testruntime.Clone(origin.TestRunner, t.TempDir())
+			asserts.NoError(local.Git.CreateAndCheckoutBranch(local.TestRunner, "branch"))
+			asserts.NoError(local.Git.CreateTrackingBranch(local.TestRunner, "branch", gitdomain.RemoteOrigin, false))
+			have := asserts.NoError1(local.Git.TrackingBranchIsGone(local.TestRunner, "branch"))
+			must.False(t, have)
+		})
+		t.Run("tracking branch was deleted at the remote", func(t *testing.T) {
+			t.Parallel()
+			origin := testruntime.Create(t)
+			local := testruntime.Clone(origin.TestRunner, t.TempDir())
+			asserts.NoError(local.Git.CreateAndCheckoutBranch(local.TestRunner, "branch"))
+			asserts.NoError(local.Git.CreateTrackingBranch(local.TestRunner, "branch", gitdomain.RemoteOrigin, false))
+			origin.RemoveBranch("branch")
+			local.MustRun("git", "fetch", "--prune")
+			have := asserts.NoError1(local.Git.TrackingBranchIsGone(local.TestRunner, "branch"))
+			must.True(t, have)
+		})
+		t.Run("branch was never pushed", func(t *testing.T) {
+			t.Parallel()
+			runtime := testruntime.Create(t)
+			runtime.CreateBranch("branch", "initial")
+			have := asserts.NoError1(runtime.Git.TrackingBranchIsGone(runtime.TestRunner, "branch"))
+			must.False(t, have)
+		})
+		t.Run("branch tracks a local branch", func(t *testing.T) {
+			t.Parallel()
+			runtime := testruntime.Create(t)
+			runtime.CreateBranch("branch", "initial")
+			runtime.MustRun("git", "branch", "--set-upstream-to=initial", "branch")
+			have := asserts.NoError1(runtime.Git.TrackingBranchIsGone(runtime.TestRunner, "branch"))
+			must.False(t, have)
+		})
+		t.Run("branch does not exist", func(t *testing.T) {
+			t.Parallel()
+			runtime := testruntime.Create(t)
+			have := asserts.NoError1(runtime.Git.TrackingBranchIsGone(runtime.TestRunner, "zonk"))
+			must.False(t, have)
+		})
+	})
+
 	t.Run("UncommittedFiles", func(t *testing.T) {
 		t.Parallel()
 		runtime := testruntime.Create(t)

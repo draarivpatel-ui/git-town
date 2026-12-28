@@ -71,6 +71,7 @@ func All() []shared.Opcode {
 		&LineageParentSet{},
 		&LineageParentSetFirstExisting{},
 		&LineageParentSetIfExists{},
+		&LineageParentSetIfShipped{},
 		&LineageParentSetToGrandParent{},
 		&MergeAbort{},
 		&MergeAlwaysProgram{},

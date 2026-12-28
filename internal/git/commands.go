@@ -952,6 +952,12 @@ func (self *Commands) StashSize(querier subshelldomain.Querier) (gitdomain.Stash
 	return gitdomain.StashSize(len(stringslice.Lines(output.String()))), err
 }
 
+// TrackingBranchIsGone indicates whether the given local branch has a tracking branch that was deleted at the remote.
+func (self *Commands) TrackingBranchIsGone(querier subshelldomain.Querier, branch gitdomain.LocalBranchName) (bool, error) {
+	output, err := querier.QueryTrim("git", "for-each-ref", "--format=%(upstream:track,nobracket)", branch.RefName())
+	return output.String() == "gone", err
+}
+
 // UncommittedFiles provides the names of the files not committed into Git.
 func (self *Commands) UncommittedFiles(querier subshelldomain.Querier) ([]string, error) {
 	output, err := querier.QueryZ("git", "status", "-z", "--untracked-files=all")

@@ -1,0 +1,46 @@
+Feature: sync a branch whose parent was shipped while the parent is active in another worktree
+
+  Background:
+    Given a Git repo with origin
+    And the branches
+      | NAME   | TYPE    | PARENT | LOCATIONS     |
+      | parent | feature | main   | local, origin |
+      | child  | feature | parent | local, origin |
+    And the commits
+      | BRANCH | LOCATION      | MESSAGE        |
+      | parent | local, origin | parent commit  |
+      | child  | local, origin | child commit 1 |
+      |        |               | child commit 2 |
+    And Git setting "git-town.sync-feature-strategy" is "compress"
+    And origin ships the "parent" branch using the "squash-merge" ship-strategy
+    And the current branch is "child"
+    And branch "parent" is active in another worktree
+    And wait 1 second to ensure new Git timestamps
+    When I run "git-town sync"
+
+  Scenario: result
+    Then Git Town runs the commands
+      | BRANCH | COMMAND                                           |
+      | child  | git fetch --prune --tags                          |
+      |        | git checkout main                                 |
+      | main   | git -c rebase.updateRefs=false rebase origin/main |
+      |        | git checkout child                                |
+      | child  | git merge --no-edit --ff main                     |
+      |        | git reset --soft main --                          |
+      |        | git commit -m "child commit 1"                    |
+      |        | git push --force-with-lease                       |
+    And this lineage exists now
+      """
+      main
+        child
+        parent
+      """
+    And these commits exist now
+      | BRANCH | LOCATION                | MESSAGE        |
+      | main   | local, origin, worktree | parent commit  |
+      | child  | local, origin           | child commit 1 |
+      | parent | worktree                | parent commit  |
+
+  Scenario: undo
+    When I run "git-town undo"
+    Then the initial branches and lineage exist now

@@ -29,6 +29,7 @@ const (
 	BranchDeleted                   = "deleted branch %s"
 	BranchDeletedAtRemote           = "branch %s was deleted at the remote"
 	BranchDeletedHasUnmergedChanges = "Branch %s was deleted at the remote but the local branch contains unshipped changes.\nI am therefore not removing this branch. You can see the unshipped changes by running \"git town diff-parent\"."
+	BranchDeletedOtherWorktree      = "branch %s was deleted at the remote but the local branch remains because it is active in another worktree"
 	BranchDiffProblem               = "cannot determine if branch %s has unmerged commits: %w"
 	BranchDoesntContainCommit       = "branch %s does not contain commit %s. Found commits %s"
 	BranchDoesntExist               = "there is no branch %q"

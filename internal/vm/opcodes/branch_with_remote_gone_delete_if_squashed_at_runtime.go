@@ -20,16 +20,17 @@ type BranchWithRemoteGoneDeleteIfSquashedAtRuntime struct {
 
 func (self *BranchWithRemoteGoneDeleteIfSquashedAtRuntime) Run(args shared.RunArgs) error {
 	// if the content of the shipped branch is in the parent --> delete it
-	isContentInParent, err := self.isContentInParent(args)
+	parent := self.InitialParentName.GetOr(args.Config.Value.ValidatedConfigData.MainBranch)
+	isShipped, err := isContentInParent(self.Branch, parent, args)
 	if err != nil {
 		return err
 	}
-	if isContentInParent {
+	if isShipped {
 		args.PrependOpcodes(
 			&CheckoutDescendentOrOther{Branch: self.Branch},
 			&BranchLocalDeleteContent{
 				BranchToDelete:     self.Branch,
-				BranchToRebaseOnto: self.InitialParentName.GetOr(args.Config.Value.ValidatedConfigData.MainBranch),
+				BranchToRebaseOnto: parent,
 			},
 			&LineageBranchRemove{Branch: self.Branch},
 		)
@@ -53,14 +54,13 @@ func (self *BranchWithRemoteGoneDeleteIfSquashedAtRuntime) Run(args shared.RunAr
 	return nil
 }
 
-// isContentInParent indicates whether the content of the given branch is already in its parent.
+// isContentInParent indicates whether the content of the given branch is already in the given parent.
 // first checks whether the files changed by the branch have the parent's content,
 // then whether the parent contains the squashed changes of the branch as a single commit.
-func (self *BranchWithRemoteGoneDeleteIfSquashedAtRuntime) isContentInParent(args shared.RunArgs) (bool, error) {
-	parent := self.InitialParentName.GetOr(args.Config.Value.ValidatedConfigData.MainBranch)
-	isSameContent, err := args.Git.BranchContentInParent(args.Backend, self.Branch, parent)
+func isContentInParent(branch, parent gitdomain.LocalBranchName, args shared.RunArgs) (bool, error) {
+	isSameContent, err := args.Git.BranchContentInParent(args.Backend, branch, parent)
 	if err != nil || isSameContent {
 		return isSameContent, err
 	}
-	return args.Git.BranchSquashAppliedInParent(args.Backend, self.Branch, parent)
+	return args.Git.BranchSquashAppliedInParent(args.Backend, branch, parent)
 }

@@ -17,6 +17,8 @@ before the sync by running [git town undo](undo.md).
 - pulls and pushes updates from all parent branches and the tracking branch
 - deletes branches whose tracking branch was deleted at the remote
   if they contain no unshipped changes
+- keeps shipped branches that are active in another Git worktree,
+  but makes the branch to sync a child of the shipped branch's parent
 - removes commits of deleted branches from their descendent branches,
   unless when using the
   [merge sync strategy](../preferences/sync-feature-strategy.md#merge).
